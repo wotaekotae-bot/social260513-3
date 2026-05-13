@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>유럽의 자연환경과 도시 특성 정복 퀴즈</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .option-btn { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .option-btn:active { transform: scale(0.98); }
+        .progress-bar { transition: width 0.3s ease; }
+        .selected-item { border-color: #22c55e !important; background-color: rgba(34, 197, 94, 0.1) !important; }
+        .matched-item { opacity: 0.5; cursor: default; pointer-events: none; border-color: transparent !important; background-color: #334155 !important; }
+        @keyframes bounce-short { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        .animate-bounce-short { animation: bounce-short 0.5s ease-in-out; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 md:p-8">
+
+    <!-- ⭐ 교사 설정 상수 -->
+    <script>
+        const SCRIPT_URL     = 'https://script.google.com/macros/s/AKfycbz_uUns85zJIcCdwxOqpkePt6yvmUaON5o-Hx6YAEJOIw9_HVEutk20FI5U242rxPTdVw/exec'; 
+        const TEACHER_EMAIL  = ''; 
+    </script>
+
+    <div id="app" class="w-full max-w-2xl">
+        <!-- 시작 화면 -->
+        <div id="start-screen" class="glass rounded-3xl p-8 text-center space-y-6">
+            <h1 class="text-3xl font-bold text-green-400">🌍 유럽 사회 정복 퀴즈</h1>
+            <p class="text-slate-400">비상교육 중학교 사회 ① 통합 퀴즈</p>
+            
+            <div class="space-y-4 text-left bg-slate-800/50 p-6 rounded-2xl">
+                <div>
+                    <label class="block text-sm font-medium mb-1">학생 정보 입력 (학년-반-번호-이름)</label>
+                    <div class="grid grid-cols-4 gap-2">
+                        <input type="number" id="grade" placeholder="학년" class="bg-slate-700 border-none rounded-lg p-3 w-full outline-none focus:ring-2 focus:ring-green-500">
+                        <input type="number" id="class" placeholder="반" class="bg-slate-700 border-none rounded-lg p-3 w-full outline-none focus:ring-2 focus:ring-green-500">
+                        <input type="number" id="number" placeholder="번호" class="bg-slate-700 border-none rounded-lg p-3 w-full outline-none focus:ring-2 focus:ring-green-500">
+                        <input type="text" id="name" placeholder="이름" class="bg-slate-700 border-none rounded-lg p-3 w-full outline-none focus:ring-2 focus:ring-green-500">
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="startQuiz()" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-xl text-xl shadow-lg shadow-green-500/20 transition-all">
+                퀴즈 시작하기 <i class="fas fa-play ml-2"></i>
+            </button>
+        </div>
+
+        <!-- 퀴즈 화면 -->
+        <div id="quiz-screen" class="hidden space-y-6">
+            <div class="flex justify-between items-center px-2">
+                <span id="quiz-info" class="text-sm font-medium text-slate-400"></span>
+                <div class="w-32 bg-slate-700 h-2 rounded-full overflow-hidden">
+                    <div id="progress" class="progress-bar bg-green-500 h-full w-0"></div>
+                </div>
+            </div>
+
+            <div id="question-card" class="glass rounded-3xl p-8 space-y-6">
+                <div id="q-text" class="text-xl font-bold leading-relaxed"></div>
+                <div id="options-container" class="space-y-3"></div>
+            </div>
+
+            <div id="feedback-panel" class="hidden glass rounded-3xl p-8 border-2"></div>
+            
+            <button id="next-btn" onclick="nextQuestion()" class="hidden w-full bg-slate-100 text-slate-900 font-bold py-4 rounded-xl text-lg hover:bg-white transition-all">
+                다음 문제로 <i class="fas fa-arrow-right ml-2"></i>
+            </button>
+        </div>
+
+        <!-- 결과 화면 -->
+        <div id="result-screen" class="hidden glass rounded-3xl p-8 text-center space-y-8">
+            <div id="score-circle" class="w-32 h-32 rounded-full border-8 border-green-500 flex items-center justify-center text-3xl font-bold mx-auto mb-4 text-green-400"></div>
+            <h2 id="result-message" class="text-2xl font-bold"></h2>
+            
+            <div id="result-summary" class="text-left bg-slate-800/50 rounded-2xl overflow-hidden">
+                <table class="w-full text-sm">
+                    <tbody id="result-table-body"></tbody>
+                </table>
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="location.reload()" class="flex-1 bg-slate-700 hover:bg-slate-600 py-4 rounded-xl font-bold">다시 풀기</button>
+                <button id="save-btn" onclick="submitResult()" class="flex-1 bg-green-500 hover:bg-green-600 py-4 rounded-xl font-bold">결과 제출</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            { id: 'q1', type: 'multiple', question: '서부 유럽의 기온 연교차가 작고 강수량이 일정한 원인으로 가장 적절한 것은?', options: ['위도가 낮아서', '편서풍과 북대서양 해류의 영향', '높은 산맥이 없어서', '주변에 큰 대륙이 있어서', '해발 고도가 높아서'], answerIndex: 1, explanation: '서부 유럽은 바다에서 일년 내내 불어오는 편서풍과 따뜻한 북대서양 해류 덕분에 겨울이 온화하고 비가 고르게 내립니다.' },
+            { id: 'q2', type: 'ox', question: '남부 유럽의 지중해성 기후는 여름철에 매우 습하고 비가 많이 내린다.', answer: false, explanation: '지중해성 기후는 여름에 아열대 고압대의 영향으로 덥고 건조한 것이 특징이에요.' },
+            { id: 'q3', type: 'multiple', question: '유럽의 지형에 대한 설명으로 옳은 것은?', options: ['북부에는 신기 조산대가 분포한다.', '남부에는 평야가 주로 나타난다.', '알프스산맥은 고생대에 형성되었다.', '남부 유럽은 지각이 매우 안정되어 있다.', '남부에는 높고 험준한 신기 조산대가 분포한다.'], answerIndex: 4, explanation: '유럽 남부에는 알프스-히말라야 조산대와 같은 높고 험준한 산들이 많으며, 지각 활동이 활발합니다.' },
+            { id: 'q4', type: 'ox', question: '스칸디나비아산맥은 알프스산맥보다 형성 시기가 훨씬 앞선 고기 산맥이다.', answer: true, explanation: '북부 유럽의 산맥들은 고생대에 형성되어 오랜 침식을 받아 해발 고도가 낮고 완만한 편입니다.' },
+            { 
+                id: 'q5', type: 'match', 
+                question: '알맞은 기후와 특징을 짝지어 보세요.', 
+                left: ['서안 해양성 기후', '지중해성 기후', '냉대 기후'], 
+                right: ['여름 건조, 겨울 온화', '연교차 작음, 고른 강수', '겨울이 길고 추움'], 
+                pairs: [[0, 1], [1, 0], [2, 2]], 
+                explanation: '서안 해양성은 연교차가 작고 비가 고르며, 지중해성은 여름이 건조하고, 냉대는 겨울이 춥고 깁니다.' 
+            },
+            { id: 'q6', type: 'multiple', question: '유럽의 도시 발달 과정에서 산업 혁명기에 주로 도시가 형성된 곳은?', options: ['지중해 연안 항구', '알프스 산맥 정상', '석탄과 철광석 매장지 인근', '북극해 연안', '대륙 중심부의 사막'], answerIndex: 2, explanation: '산업 혁명기에는 공장을 가동하기 위한 원료(석탄, 철광석)를 쉽게 구할 수 있는 지역을 중심으로 도시가 급성장했습니다.' },
+            { id: 'q7', type: 'ox', question: '유럽 연합(EU)의 탄생은 유럽 내 국가 간 이동과 협력을 더욱 어렵게 만들었다.', answer: false, explanation: 'EU는 여권 없이 국경을 넘고 단일 화폐를 사용하는 등 경제적·정치적 통합을 추구합니다.' },
+            { id: 'q8', type: 'multiple', question: '영국 런던의 상징물이자 템스강에 위치한 가동교의 이름은?', options: ['에펠탑', '타워 브리지', '콜로세움', '베르사유 궁전', '피사의 사탑'], answerIndex: 1, explanation: '런던의 타워 브리지는 배가 지나갈 때 다리가 들어 올려지는 유명한 랜드마크입니다.' },
+            { id: 'q9', type: 'ox', question: '유럽의 많은 고대·중세 도시들은 광장과 성당을 중심으로 형성되었다.', answer: true, explanation: '유럽의 역사 깊은 도시들은 시민들의 모임 장소인 광장과 종교의 중심인 성당이 도시 설계의 핵심입니다.' },
+            { id: 'q10', type: 'multiple', question: '동부 유럽과 러시아 지역에 넓게 분포하는 침엽수림 지대의 명칭은?', options: ['사바나', '타이가', '스텝', '프레리', '팜파스'], answerIndex: 1, explanation: '냉대 기후 지역의 울창한 침엽수림 지대를 러시아어로 타이가(Taiga)라고 부릅니다.' },
+            { 
+                id: 'q11', type: 'match', 
+                question: '도시와 상징물을 올바르게 연결하세요.', 
+                left: ['프랑스 파리', '이탈리아 로마', '영국 런던'], 
+                right: ['타워 브리지', '에펠탑', '콜로세움'], 
+                pairs: [[0, 1], [1, 2], [2, 0]], 
+                explanation: '파리는 에펠탑, 로마는 콜로세움, 런던은 타워 브리지가 대표적인 상징물입니다.' 
+            },
+            { id: 'q12', type: 'multiple', question: '유럽의 자연환경이 주민 생활에 미친 영향으로 적절하지 않은 것은?', options: ['서부 유럽: 목축업과 혼합 농업 발달', '남부 유럽: 수목 농업(올리브, 오렌지) 발달', '북부 유럽: 추위를 견디기 위한 가옥 구조', '알프스 산맥: 스키와 산악 관광 발달', '남부 유럽: 여름철 잦은 비로 인한 벼농사 중심'], answerIndex: 4, explanation: '남부 유럽은 여름이 건조하기 때문에 벼농사보다는 올리브, 포도 같은 수목 농업이 발달했습니다.' }
+        ];
+
+        let currentIdx = 0;
+        let score = 0;
+        let userAnswers = [];
+        let startTime;
+        let selectedLeft = null;
+        let currentMatches = [];
+
+        function startQuiz() {
+            const g = document.getElementById('grade').value;
+            const c = document.getElementById('class').value;
+            const n = document.getElementById('number').value;
+            const nm = document.getElementById('name').value;
+            if(!g || !c || !n || !nm) { alert('학생 정보를 모두 입력해 주세요.'); return; }
+            startTime = new Date();
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = quizData[currentIdx];
+            document.getElementById('quiz-info').innerText = `${currentIdx + 1} / ${quizData.length}`;
+            document.getElementById('progress').style.width = `${((currentIdx) / quizData.length) * 100}%`;
+            document.getElementById('q-text').innerText = q.question;
+            document.getElementById('feedback-panel').classList.add('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            if (q.type === 'multiple') {
+                q.options.forEach((opt, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = "option-btn w-full text-left p-4 bg-slate-700/50 hover:bg-slate-700 rounded-xl border-2 border-transparent";
+                    btn.innerHTML = `<span class="text-green-400 font-bold mr-2">${i+1}.</span> ${opt}`;
+                    btn.onclick = () => checkAnswer(i);
+                    container.appendChild(btn);
+                });
+            } else if (q.type === 'ox') {
+                const flex = document.createElement('div');
+                flex.className = "grid grid-cols-2 gap-4";
+                [true, false].forEach(v => {
+                    const btn = document.createElement('button');
+                    btn.className = "option-btn p-8 bg-slate-700/50 hover:bg-slate-700 rounded-2xl text-4xl font-black border-2 border-transparent";
+                    btn.innerText = v ? 'O' : 'X';
+                    btn.onclick = () => checkAnswer(v);
+                    flex.appendChild(btn);
+                });
+                container.appendChild(flex);
+            } else if (q.type === 'match') {
+                selectedLeft = null;
+                currentMatches = [];
+                const grid = document.createElement('div');
+                grid.className = "grid grid-cols-2 gap-4 mt-2";
+                
+                const leftCol = document.createElement('div');
+                leftCol.className = "space-y-2";
+                q.left.forEach((text, i) => {
+                    const btn = document.createElement('button');
+                    btn.id = `left-${i}`;
+                    btn.className = "w-full p-3 bg-slate-800 border-2 border-slate-600 rounded-lg text-sm text-left transition-all";
+                    btn.innerText = text;
+                    btn.onclick = () => selectLeft(i);
+                    leftCol.appendChild(btn);
+                });
+
+                const rightCol = document.createElement('div');
+                rightCol.className = "space-y-2";
+                q.right.forEach((text, i) => {
+                    const btn = document.createElement('button');
+                    btn.id = `right-${i}`;
+                    btn.className = "w-full p-3 bg-slate-800 border-2 border-slate-600 rounded-lg text-sm text-left transition-all";
+                    btn.innerText = text;
+                    btn.onclick = () => selectRight(i);
+                    rightCol.appendChild(btn);
+                });
+
+                grid.appendChild(leftCol);
+                grid.appendChild(rightCol);
+                container.appendChild(grid);
+
+                const submitBtn = document.createElement('button');
+                submitBtn.id = "match-submit";
+                submitBtn.className = "w-full mt-4 p-3 bg-slate-600 text-slate-400 rounded-xl font-bold cursor-not-allowed";
+                submitBtn.innerText = "모두 연결해 주세요 (0/3)";
+                submitBtn.disabled = true;
+                submitBtn.onclick = () => checkAnswer(currentMatches);
+                container.appendChild(submitBtn);
+            }
+        }
+
+        function selectLeft(idx) {
+            if (selectedLeft !== null) document.getElementById(`left-${selectedLeft}`).classList.remove('selected-item');
+            selectedLeft = idx;
+            document.getElementById(`left-${idx}`).classList.add('selected-item');
+        }
+
+        function selectRight(idx) {
+            if (selectedLeft === null) return;
+            
+            // 이미 매칭된 경우 제거 후 새로 매칭
+            currentMatches = currentMatches.filter(m => m.l !== selectedLeft && m.r !== idx);
+            currentMatches.push({ l: selectedLeft, r: idx });
+
+            // UI 업데이트
+            document.getElementById(`left-${selectedLeft}`).classList.add('matched-item');
+            document.getElementById(`right-${idx}`).classList.add('matched-item');
+            document.getElementById(`left-${selectedLeft}`).innerHTML += ' <i class="fas fa-check-circle text-green-500"></i>';
+            
+            selectedLeft = null;
+            const q = quizData[currentIdx];
+            const btn = document.getElementById('match-submit');
+            btn.innerText = `연결 완료 (${currentMatches.length}/${q.left.length}) - 제출하기`;
+            
+            if(currentMatches.length === q.left.length) {
+                btn.disabled = false;
+                btn.className = "w-full mt-4 p-3 bg-green-500 text-white rounded-xl font-bold animate-pulse";
+            }
+        }
+
+        function checkAnswer(ans) {
+            const q = quizData[currentIdx];
+            let isCorrect = false;
+            let studentDisplay = "";
+
+            if (q.type === 'multiple') {
+                isCorrect = (ans === q.answerIndex);
+                studentDisplay = q.options[ans];
+            } else if (q.type === 'ox') {
+                isCorrect = (ans === q.answer);
+                studentDisplay = ans ? 'O' : 'X';
+            } else if (q.type === 'match') {
+                const correctCount = ans.filter(m => q.pairs.some(p => p[0] === m.l && p[1] === m.r)).length;
+                isCorrect = (correctCount === q.left.length);
+                studentDisplay = "연결 완료";
+            }
+
+            if(isCorrect) score++;
+            userAnswers.push({ 
+                id: q.id, question: q.question, isCorrect, explanation: q.explanation,
+                studentAnswer: studentDisplay,
+                correctAnswer: q.type === 'multiple' ? q.options[q.answerIndex] : (q.type === 'ox' ? (q.answer?'O':'X') : '정답 해설 확인')
+            });
+
+            showFeedback(isCorrect, q);
+        }
+
+        function showFeedback(isCorrect, q) {
+            const panel = document.getElementById('feedback-panel');
+            panel.classList.remove('hidden');
+            panel.className = `glass rounded-3xl p-6 border-2 animate-bounce-short ${isCorrect ? 'border-green-500 bg-green-900/10' : 'border-red-500 bg-red-900/10'}`;
+            panel.innerHTML = `
+                <div class="flex items-center gap-3 mb-2 text-xl font-bold">
+                    ${isCorrect ? '<span class="text-green-400">✅ 정답!</span>' : '<span class="text-red-400">❌ 오답</span>'}
+                </div>
+                <p class="text-sm text-slate-300 mb-3">${q.explanation}</p>
+                <div class="text-[10px] uppercase tracking-widest text-slate-500">Learning Point: 유럽의 ${q.id.includes('q1')?'자연':'인문'}환경</div>
+            `;
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentIdx++;
+            if (currentIdx < quizData.length) renderQuestion();
+            else showResult();
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            const pct = Math.round((score / quizData.length) * 100);
+            document.getElementById('score-circle').innerText = `${pct}%`;
+            document.getElementById('result-message').innerText = pct >= 80 ? "훌륭합니다! 유럽 마스터예요! 🌟" : "수고했어요! 틀린 부분을 다시 확인해 보세요.";
+            
+            const tbody = document.getElementById('result-table-body');
+            tbody.innerHTML = userAnswers.map((ua, i) => `
+                <tr class="border-b border-slate-700/50">
+                    <td class="p-4 text-slate-400 font-bold">Q${i+1}</td>
+                    <td class="p-4">${ua.isCorrect ? '✅' : '❌'}</td>
+                    <td class="p-4 text-xs text-slate-300 truncate max-w-[150px]">${ua.correctAnswer}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function submitResult() {
+            const btn = document.getElementById('save-btn');
+            btn.innerText = "전송 중...";
+            btn.disabled = true;
+
+            const payload = {
+                quizTitle: "유럽의 자연환경과 도시 특성 정복 퀴즈",
+                grade: document.getElementById('grade').value,
+                class: document.getElementById('class').value,
+                number: document.getElementById('number').value,
+                name: document.getElementById('name').value,
+                score: score,
+                totalQuestions: quizData.length,
+                percentage: Math.round((score/quizData.length)*100),
+                questions: userAnswers
+            };
+
+            if (!SCRIPT_URL) {
+                alert('SCRIPT_URL이 설정되지 않아 로컬에만 저장됩니다.');
+                localStorage.setItem(`quiz_${Date.now()}`, JSON.stringify(payload));
+                btn.innerText = "저장 완료";
+                return;
+            }
+
+            try {
+                await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) });
+                alert('제출되었습니다!');
+                btn.innerText = "제출 성공";
+            } catch (e) {
+                alert('제출 실패. 로컬에 저장합니다.');
+                localStorage.setItem(`quiz_fail_${Date.now()}`, JSON.stringify(payload));
+            }
+        }
+    </script>
+</body>
+</html>
